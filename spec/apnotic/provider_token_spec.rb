@@ -60,6 +60,14 @@ describe Apnotic::ProviderToken do
       expect(result).to eq true
     end
 
+    it "has a valid signature if the second changes while the token is built" do
+      time_now = Time.now
+      allow(Time).to receive(:now).and_return(time_now, time_now + 1)
+
+      header, payload, signature = provider_token.token.split(".")
+      digest = OpenSSL::Digest::SHA256.new().digest("#{header}.#{payload}")
+      expect(public_key.dsa_verify_asn1(digest, decode(signature))).to eq true
+    end
   end
 
 end

@@ -11,7 +11,9 @@ module Apnotic
     end
 
     def token
-      [encode(header), encode(payload), encode(signature)].join(".")
+      # build the signing input only once: the payload contains the current time, which may change in between
+      signing_input = [encode(header), encode(payload)].join(".")
+      [signing_input, encode(signature(signing_input))].join(".")
     end
 
     private
@@ -30,8 +32,7 @@ module Apnotic
       })
     end
 
-    def signature
-      data = [encode(header), encode(payload)].join(".")
+    def signature(data)
       digest = OpenSSL::Digest::SHA256.new().digest(data)
       @key.dsa_sign_asn1(digest)
     end
